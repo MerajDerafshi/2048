@@ -1,65 +1,48 @@
+#include <bits/stdc++.h>
 #include <iostream>
-#include <cstdlib>   // For rand() and srand()
-#include <ctime>     // For time()
-#include <iomanip>   // For setw() to format output
-#include <cctype>    // For toupper() to handle input
+#include <cstdlib>
+#include <ctime>
+#include <iomanip>
+#include <cctype>
+using namespace std;
 
-// Use a constant for the board size to make the code easier to modify.
 const int SIZE = 4;
 
-// --- Function Prototypes ---
-
-// Game State Functions
 void addRandomTile(int board[SIZE][SIZE]);
 bool checkWin(const int board[SIZE][SIZE]);
 bool checkGameOver(const int board[SIZE][SIZE]);
-
-// Board Display
 void printBoard(const int board[SIZE][SIZE]);
-
-// Movement Functions (return true if the board changed, false otherwise)
 bool moveUp(int board[SIZE][SIZE]);
 bool moveDown(int board[SIZE][SIZE]);
 bool moveLeft(int board[SIZE][SIZE]);
 bool moveRight(int board[SIZE][SIZE]);
 
-
-// --- Main Game Logic ---
-
 int main() {
-    // Initialize the game board with all zeros.
     int board[SIZE][SIZE] = {{0}};
 
-    // Seed the random number generator.
     srand(time(0));
 
-    // The game starts with two random tiles.
     addRandomTile(board);
     addRandomTile(board);
 
-    // Main game loop.
     while (true) {
         printBoard(board);
 
-        // Check for a win condition.
         if (checkWin(board)) {
-            std::cout << "🎉 YOU WIN! You reached 2048! 🎉" << std::endl;
+            cout << "🎉 YOU WIN! You reached 2048! 🎉" << "\n";
             break;
         }
-
-        // Check for a lose condition.
         if (checkGameOver(board)) {
-            std::cout << "😞 GAME OVER! No more possible moves. 😞" << std::endl;
+            cout << "😞 GAME OVER! No more possible moves. 😞" << "\n";
             break;
         }
         
-        std::cout << "Move (W/A/S/D) or Quit(Q): ";
+        cout << "Move (W/A/S/D) or Quit(Q): ";
         char userInput;
-        std::cin >> userInput;
+        cin >> userInput;
 
         bool boardChanged = false;
 
-        // Process user input.
         switch (toupper(userInput)) {
             case 'W': // Up
                 boardChanged = moveUp(board);
@@ -74,14 +57,13 @@ int main() {
                 boardChanged = moveRight(board);
                 break;
             case 'Q': // Quit
-                std::cout << "Quitting the game. Thanks for playing!" << std::endl;
+                cout << "Quitting the game. Thanks for playing!" << '\n';
                 return 0;
             default:
-                std::cout << "Invalid move. Please use W, A, S, D or Q." << std::endl;
+                cout << "Invalid move. Please use W, A, S, D or Q." << "\n";
                 break;
         }
 
-        // Add a new random tile only if a valid move was made.
         if (boardChanged) {
             addRandomTile(board);
         }
@@ -91,11 +73,6 @@ int main() {
 }
 
 
-// --- Function Implementations ---
-
-/**
- * @brief Prints the game board to the console with scores.
- */
 void printBoard(const int board[SIZE][SIZE]) {
     int score = 0;
     for (int i = 0; i < SIZE; ++i) {
@@ -104,33 +81,29 @@ void printBoard(const int board[SIZE][SIZE]) {
         }
     }
 
-    // Clear screen for a cleaner look (works on Linux/macOS)
-    // On Windows, you can use system("cls")
-    system("clear"); 
+    // Clear screen for a cleaner look (on Linux/macOS, you can use system("cls"))
+    system("cls"); 
 
-    std::cout << "*****************************\n";
-    std::cout << "          2048 GAME\n";
-    std::cout << "*****************************\n";
-    std::cout << "Your Score: " << score << "\n";
-    std::cout << "---------------------\n";
+    cout << "*****************************\n";
+    cout << "          2048 GAME\n";
+    cout << "*****************************\n";
+    cout << "Your Score: " << score << "\n";
+    cout << "---------------------\n";
 
     for (int i = 0; i < SIZE; ++i) {
-        std::cout << "|";
+        cout << "|";
         for (int j = 0; j < SIZE; ++j) {
             if (board[i][j] == 0) {
-                std::cout << std::setw(4) << " " << "|";
+                cout << setw(4) << " " << "|";
             } else {
-                std::cout << std::setw(4) << board[i][j] << "|";
+                cout << setw(4) << board[i][j] << "|";
             }
         }
-        std::cout << "\n";
+        cout << "\n";
     }
-    std::cout << "---------------------\n";
+    cout << "---------------------\n";
 }
 
-/**
- * @brief Adds a new tile (either 2 or 4) to a random empty cell.
- */
 void addRandomTile(int board[SIZE][SIZE]) {
     int emptyCells = 0;
     for (int i = 0; i < SIZE; ++i) {
@@ -141,9 +114,8 @@ void addRandomTile(int board[SIZE][SIZE]) {
         }
     }
 
-    if (emptyCells == 0) return; // No space to add a tile
+    if (emptyCells == 0) return;
 
-    // Find a random empty spot.
     int randIndex = rand() % emptyCells;
     int value = (rand() % 10 == 0) ? 4 : 2; // 10% chance of a 4, 90% chance of a 2
 
@@ -161,11 +133,6 @@ void addRandomTile(int board[SIZE][SIZE]) {
     }
 }
 
-
-/**
- * @brief Checks if the 2048 tile exists on the board.
- * @return True if 2048 is found, false otherwise.
- */
 bool checkWin(const int board[SIZE][SIZE]) {
     for (int i = 0; i < SIZE; ++i) {
         for (int j = 0; j < SIZE; ++j) {
@@ -177,10 +144,7 @@ bool checkWin(const int board[SIZE][SIZE]) {
     return false;
 }
 
-/**
- * @brief Checks if the game is over (board is full and no moves are possible).
- * @return True if game is over, false otherwise.
- */
+
 bool checkGameOver(const int board[SIZE][SIZE]) {
     // 1. If there's any empty cell, the game is not over.
     for (int i = 0; i < SIZE; ++i) {
@@ -192,6 +156,7 @@ bool checkGameOver(const int board[SIZE][SIZE]) {
     }
 
     // 2. Board is full. Check for possible merges.
+
     // Check for horizontal merges
     for (int i = 0; i < SIZE; ++i) {
         for (int j = 0; j < SIZE - 1; ++j) {
@@ -214,13 +179,11 @@ bool checkGameOver(const int board[SIZE][SIZE]) {
     return true;
 }
 
-/**
- * @brief Performs the 'left' move.
- * @return True if the board state changed, false otherwise.
- */
+
 bool moveLeft(int board[SIZE][SIZE]) {
     bool moved = false;
-    for (int i = 0; i < SIZE; ++i) { // For each row
+    for (int i = 0; i < SIZE; ++i) {
+
         // Step 1: Shift all non-zero numbers to the left
         int writeIndex = 0;
         for (int readIndex = 0; readIndex < SIZE; ++readIndex) {
@@ -251,13 +214,10 @@ bool moveLeft(int board[SIZE][SIZE]) {
     return moved;
 }
 
-/**
- * @brief Performs the 'right' move.
- * @return True if the board state changed, false otherwise.
- */
+
 bool moveRight(int board[SIZE][SIZE]) {
     bool moved = false;
-    for (int i = 0; i < SIZE; ++i) { // For each row
+    for (int i = 0; i < SIZE; ++i) {
         // Step 1: Shift right
         int writeIndex = SIZE - 1;
         for (int readIndex = SIZE - 1; readIndex >= 0; --readIndex) {
@@ -289,10 +249,6 @@ bool moveRight(int board[SIZE][SIZE]) {
 }
 
 
-/**
- * @brief Performs the 'up' move.
- * @return True if the board state changed, false otherwise.
- */
 bool moveUp(int board[SIZE][SIZE]) {
     bool moved = false;
     for (int j = 0; j < SIZE; ++j) { // For each column
@@ -326,10 +282,7 @@ bool moveUp(int board[SIZE][SIZE]) {
     return moved;
 }
 
-/**
- * @brief Performs the 'down' move.
- * @return True if the board state changed, false otherwise.
- */
+
 bool moveDown(int board[SIZE][SIZE]) {
     bool moved = false;
     for (int j = 0; j < SIZE; ++j) { // For each column
