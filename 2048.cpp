@@ -57,12 +57,12 @@ bool checkWin(const int board[BOARD_SIZE][BOARD_SIZE]);
 bool checkGameOver(const int board[BOARD_SIZE][BOARD_SIZE]);
 
 void addRandomTile(int board[BOARD_SIZE][BOARD_SIZE]);
-void printBoard(const int board[BOARD_SIZE][BOARD_SIZE]);
+void printBoard(const int board[BOARD_SIZE][BOARD_SIZE], int score);
 
-bool moveUp(int board[BOARD_SIZE][BOARD_SIZE]);
-bool moveDown(int board[BOARD_SIZE][BOARD_SIZE]);
-bool moveLeft(int board[BOARD_SIZE][BOARD_SIZE]);
-bool moveRight(int board[BOARD_SIZE][BOARD_SIZE]);
+bool moveUp(int board[BOARD_SIZE][BOARD_SIZE], int& score);
+bool moveDown(int board[BOARD_SIZE][BOARD_SIZE], int& score);
+bool moveLeft(int board[BOARD_SIZE][BOARD_SIZE], int& score);
+bool moveRight(int board[BOARD_SIZE][BOARD_SIZE], int& score);
 
 
 int main() {
@@ -192,6 +192,7 @@ int showMenu() {
 
 void mainGame() {
     int board[BOARD_SIZE][BOARD_SIZE] = {{0}};
+    int score = 0;
 
     srand(time(0));
 
@@ -199,7 +200,7 @@ void mainGame() {
     addRandomTile(board);
 
     while (true) {
-        printBoard(board);
+        printBoard(board, score);
 
         if (checkWin(board)) {
             cout << "YOU WIN! You reached 2048!" << "\n";
@@ -220,19 +221,19 @@ void mainGame() {
         switch (toupper(userInput)) {
             case 'W': // Up
             case 72 : // Up arrow key code
-                boardChanged = moveUp(board);
+                boardChanged = moveUp(board, score);
                 break;
             case 'S': // Down
             case 80 : // Down arrow key code
-                boardChanged = moveDown(board);
+                boardChanged = moveDown(board, score);
                 break;
             case 'A': // Left
             case 75 : // Left arrow key code
-                boardChanged = moveLeft(board);
+                boardChanged = moveLeft(board, score);
                 break;
             case 'D': // Right
             case 77 : // Right arrow key code
-                boardChanged = moveRight(board);
+                boardChanged = moveRight(board, score);
                 break;
             case 27: // ESC
                 cout << "Quitting the game. Thanks for playing!" << '\n';
@@ -323,14 +324,7 @@ void addRandomTile(int board[BOARD_SIZE][BOARD_SIZE]) {
 }
 
 
-void printBoard(const int board[BOARD_SIZE][BOARD_SIZE]) {
-    int score = 0;
-    for (int i = 0; i < BOARD_SIZE; ++i) {
-        for (int j = 0; j < BOARD_SIZE; ++j) {
-            score += board[i][j];
-        }
-    }
-
+void printBoard(const int board[BOARD_SIZE][BOARD_SIZE], int score) {
     clearScreen(); 
 
     cout << TURQUOISE << "┌───────────────────────────────┐\n"                                                         << RESET;
@@ -395,7 +389,7 @@ void printBoard(const int board[BOARD_SIZE][BOARD_SIZE]) {
     cout << TURQUOISE << "└───────┸───────┸───────┸───────┘\n" << RESET;
 }
 
-bool moveLeft(int board[BOARD_SIZE][BOARD_SIZE]) {
+bool moveLeft(int board[BOARD_SIZE][BOARD_SIZE], int& score) {
     bool moved = false;
     for (int i = 0; i < BOARD_SIZE; ++i) {
         // Step 1: Shift non-zero numbers to the left
@@ -415,6 +409,7 @@ bool moveLeft(int board[BOARD_SIZE][BOARD_SIZE]) {
         for (int j = 0; j < BOARD_SIZE - 1; ++j) {
             if (board[i][j] != 0 && board[i][j] == board[i][j + 1]) {
                 board[i][j] *= 2;
+                score += board[i][j];
                 moved = true;
                 // Shift everything after the merge
                 for (int k = j + 1; k < BOARD_SIZE - 1; ++k) {
@@ -427,7 +422,7 @@ bool moveLeft(int board[BOARD_SIZE][BOARD_SIZE]) {
     return moved;
 }
 
-bool moveRight(int board[BOARD_SIZE][BOARD_SIZE]) {
+bool moveRight(int board[BOARD_SIZE][BOARD_SIZE], int& score) {
     bool moved = false;
     for (int i = 0; i < BOARD_SIZE; ++i) {
         // Step 1: Shift right
@@ -447,6 +442,7 @@ bool moveRight(int board[BOARD_SIZE][BOARD_SIZE]) {
         for (int j = BOARD_SIZE - 1; j > 0; --j) {
             if (board[i][j] != 0 && board[i][j] == board[i][j - 1]) {
                 board[i][j] *= 2;
+                score += board[i][j];
                 moved = true;
                 // Shift again
                 for (int k = j - 1; k > 0; --k) {
@@ -459,7 +455,7 @@ bool moveRight(int board[BOARD_SIZE][BOARD_SIZE]) {
     return moved;
 }
 
-bool moveUp(int board[BOARD_SIZE][BOARD_SIZE]) {
+bool moveUp(int board[BOARD_SIZE][BOARD_SIZE], int& score) {
     bool moved = false;
     for (int j = 0; j < BOARD_SIZE; ++j) { // For each column
         // Step 1: Shift up
@@ -479,6 +475,7 @@ bool moveUp(int board[BOARD_SIZE][BOARD_SIZE]) {
         for (int i = 0; i < BOARD_SIZE - 1; ++i) {
             if (board[i][j] != 0 && board[i][j] == board[i + 1][j]) {
                 board[i][j] *= 2;
+                score += board[i][j];
                 moved = true;
                 // Shift again
                 for (int k = i + 1; k < BOARD_SIZE - 1; ++k) {
@@ -491,7 +488,7 @@ bool moveUp(int board[BOARD_SIZE][BOARD_SIZE]) {
     return moved;
 }
 
-bool moveDown(int board[BOARD_SIZE][BOARD_SIZE]) {
+bool moveDown(int board[BOARD_SIZE][BOARD_SIZE], int& score) {
     bool moved = false;
     for (int j = 0; j < BOARD_SIZE; ++j) { // For each column
         // Step 1: Shift down
@@ -511,6 +508,7 @@ bool moveDown(int board[BOARD_SIZE][BOARD_SIZE]) {
         for (int i = BOARD_SIZE - 1; i > 0; --i) {
             if (board[i][j] != 0 && board[i][j] == board[i - 1][j]) {
                 board[i][j] *= 2;
+                score += board[i][j];
                 moved = true;
                 // Shift again
                 for (int k = i - 1; k > 0; --k) {
