@@ -1,13 +1,14 @@
 #include <bits/stdc++.h>
-#ifdef _WIN32
-#include <windows.h>
-#endif
 #include <fstream>
 #include <ctime>
 #include <conio.h>
 #include <chrono>
 #include <thread>
 #include <iomanip> 
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 #define PURPLE "\033[35m"
 #define AMETHYSTINE "\033[1;35m"
@@ -21,31 +22,95 @@
 #define SILVER "\033[1;97m"
 #define BRONZE "\033[0;33m"
 #define RESET "\033[0m"
+// Tile Number Colors
+#define COLOR_2     "\033[38;5;250m"
+#define COLOR_4     "\033[38;5;228m"
+#define COLOR_8     "\033[38;5;208m"
+#define COLOR_16    "\033[38;5;196m"
+#define COLOR_32    "\033[38;5;117m"
+#define COLOR_64    "\033[38;5;33m"
+#define COLOR_128   "\033[38;5;201m"
+#define COLOR_256   "\033[38;5;129m"
+#define COLOR_512   "\033[38;5;118m"
+#define COLOR_1024  "\033[0;33m"
+#define COLOR_2048  "\033[35m"
 
 
 using namespace std;
 using namespace chrono;
 
-const int BOARD_SIZE = 4; // Renamed from SIZE to BOARD_SIZE to avoid conflict
-
-void addRandomTile(int board[BOARD_SIZE][BOARD_SIZE]);
-bool checkWin(const int board[BOARD_SIZE][BOARD_SIZE]);
-bool checkGameOver(const int board[BOARD_SIZE][BOARD_SIZE]);
-void printBoard(const int board[BOARD_SIZE][BOARD_SIZE]);
-bool moveUp(int board[BOARD_SIZE][BOARD_SIZE]);
-bool moveDown(int board[BOARD_SIZE][BOARD_SIZE]);
-bool moveLeft(int board[BOARD_SIZE][BOARD_SIZE]);
-bool moveRight(int board[BOARD_SIZE][BOARD_SIZE]);
-void mainGame();
-void leaderboard();
-int showMenu();
+const int BOARD_SIZE = 4;
 
 // Utility
 void clearScreen();
 void pauseForMilliseconds(int seconds);
 
+// Cursor
 void gotoxy(int x, int y);
 void showConsoleCursor(bool showFlag);
+
+int showMenu();
+void mainGame();
+void leaderboard();
+
+bool checkWin(const int board[BOARD_SIZE][BOARD_SIZE]);
+bool checkGameOver(const int board[BOARD_SIZE][BOARD_SIZE]);
+
+void addRandomTile(int board[BOARD_SIZE][BOARD_SIZE]);
+void printBoard(const int board[BOARD_SIZE][BOARD_SIZE]);
+
+bool moveUp(int board[BOARD_SIZE][BOARD_SIZE]);
+bool moveDown(int board[BOARD_SIZE][BOARD_SIZE]);
+bool moveLeft(int board[BOARD_SIZE][BOARD_SIZE]);
+bool moveRight(int board[BOARD_SIZE][BOARD_SIZE]);
+
+
+int main() {
+    #ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);
+    #endif
+
+    while (true) {
+        int choice = showMenu();
+
+        switch (choice) {
+        case 0:
+
+            mainGame();
+            break;
+
+        case 1:
+
+            leaderboard();
+            cout  << "\033[1;37m" << "\nPress Enter to return to the menu..." << RESET;
+            getch();
+            break;
+
+        case 2:
+
+            cout << RED << "\nExiting game. Goodbye!\n" << RESET;
+            pauseForMilliseconds(2000);
+            return 0;
+
+        }
+    }
+
+    return 0;
+}
+
+void clearScreen() {
+    
+    #ifdef _WIN32
+        system("cls");
+    #else
+        system("clear");
+    #endif
+}
+
+void pauseForMilliseconds(int milliseconds) {
+    // Pauses the program execution for a specified duration.
+    this_thread::sleep_for(chrono::milliseconds(milliseconds));
+}
 
 // Moves the console cursor to a specified position (Windows only).
 void gotoxy(int x, int y) {
@@ -60,108 +125,6 @@ void showConsoleCursor(bool showFlag) {
     GetConsoleCursorInfo(out, &cursorInfo);
     cursorInfo.bVisible = showFlag;
     SetConsoleCursorInfo(out, &cursorInfo);
-}
-
-int main() {
-    #ifdef _WIN32
-    SetConsoleOutputCP(CP_UTF8);
-    #endif
-
-    while (true) {
-        int choice = showMenu(); // New menu returns 0 for New Game, 1 for LB, 2 for Exit
-
-        switch (choice) {
-        case 0: 
-            mainGame();
-            break; // Added break to prevent falling through to leaderboard
-        case 1: // Leaderboard
-            leaderboard(); // This will load, sort, and display the leaderboard
-            cout  << "\033[1;37m" << "\nPress Enter to return to the menu..." << RESET;
-            getch();
-            break;
-        case 2: // Exit
-            cout << RED << "Exiting game. Goodbye!\n" << RESET;
-            pauseForMilliseconds(2000);
-            return 0; // Exit the program
-        }
-    }
-
-    return 0;
-}
-
-void clearScreen() {
-    // Clears the console screen.
-    #ifdef _WIN32
-        system("cls");
-    #else
-        system("clear");
-    #endif
-}
-
-void pauseForMilliseconds(int milliseconds) {
-    // Pauses the program execution for a specified duration.
-    this_thread::sleep_for(chrono::milliseconds(milliseconds));
-}
-
-// Dummy function for leaderboard to allow compilation
-void leaderboard() {
-    clearScreen();
-    cout << YELLOW << "Leaderboard is not yet implemented.\n" << RESET;
-}
-
-
-void mainGame() {
-    int board[BOARD_SIZE][BOARD_SIZE] = {{0}};
-
-    srand(time(0));
-
-    addRandomTile(board);
-    addRandomTile(board);
-
-    while (true) {
-        printBoard(board);
-
-        if (checkWin(board)) {
-            cout << "🎉 YOU WIN! You reached 2048! 🎉" << "\n";
-            break;
-        }
-        if (checkGameOver(board)) {
-            cout << "😞 GAME OVER! No more possible moves. 😞" << "\n";
-            break;
-        }
-        
-        cout << "Move (W/A/S/D) or Quit(Q): ";
-        char userInput = getch(); // Use getch() for immediate input without Enter
-
-        bool boardChanged = false;
-
-        switch (toupper(userInput)) {
-            case 'W': // Up
-                boardChanged = moveUp(board);
-                break;
-            case 'S': // Down
-                boardChanged = moveDown(board);
-                break;
-            case 'A': // Left
-                boardChanged = moveLeft(board);
-                break;
-            case 'D': // Right
-                boardChanged = moveRight(board);
-                break;
-            case 'Q': // Quit
-                cout << "Quitting the game. Thanks for playing!" << '\n';
-                return ;
-            default:
-                // No need for an output on invalid move, the loop will just restart
-                break;
-        }
-
-        if (boardChanged) {
-            addRandomTile(board);
-        }
-    } 
-    cout << "\nPress Enter to return to the menu..." << RESET;
-    getch();
 }
 
 int showMenu() {
@@ -227,52 +190,71 @@ int showMenu() {
     }
 }
 
-void printBoard(const int board[BOARD_SIZE][BOARD_SIZE]) {
-    int score = 0;
-    for (int i = 0; i < BOARD_SIZE; ++i) {
-        for (int j = 0; j < BOARD_SIZE; ++j) {
-            score += board[i][j];
+void mainGame() {
+    int board[BOARD_SIZE][BOARD_SIZE] = {{0}};
+
+    srand(time(0));
+
+    addRandomTile(board);
+    addRandomTile(board);
+
+    while (true) {
+        printBoard(board);
+
+        if (checkWin(board)) {
+            cout << "YOU WIN! You reached 2048!" << "\n";
+            break;
         }
-    }
-
-    clearScreen(); 
-
-    cout << "*****************************\n";
-    cout << "          2048 GAME\n";
-    cout << "*****************************\n";
-    cout << "Your Score: " << score << "\n";
-    cout << "---------------------\n";
-
-    for (int i = 0; i < BOARD_SIZE; ++i) {
-        cout << "|";
-        for (int j = 0; j < BOARD_SIZE; ++j) {
-            if (board[i][j] == 0) {
-                cout << setw(4) << " " << "|";
-            } else {
-                cout << setw(4) << board[i][j] << "|";
-            }
+        if (checkGameOver(board)) {
+            cout << "GAME OVER! No more possible moves." << "\n";
+            break;
         }
-        cout << "\n";
-    }
-    cout << "---------------------\n";
+        
+        cout << "Move (W/A/S/D) or arrow keys\n";
+        cout << "ESC -> Quit\n";
+
+        char userInput = getch();
+
+        bool boardChanged = false;
+
+        switch (toupper(userInput)) {
+            case 'W': // Up
+            case 72 : // Up arrow key code
+                boardChanged = moveUp(board);
+                break;
+            case 'S': // Down
+            case 80 : // Down arrow key code
+                boardChanged = moveDown(board);
+                break;
+            case 'A': // Left
+            case 75 : // Left arrow key code
+                boardChanged = moveLeft(board);
+                break;
+            case 'D': // Right
+            case 77 : // Right arrow key code
+                boardChanged = moveRight(board);
+                break;
+            case 27: // ESC
+                cout << "Quitting the game. Thanks for playing!" << '\n';
+                pauseForMilliseconds(2000);
+                return ;
+            default:
+                // No need for an output on invalid move, the loop will just restart
+                break;
+        }
+
+        if (boardChanged) {
+            addRandomTile(board);
+        }
+    } 
+    cout << "\nPress Enter to return to the menu..." << RESET;
+    getch();
 }
 
-void addRandomTile(int board[BOARD_SIZE][BOARD_SIZE]) {
-    vector<pair<int, int>> emptyCells;
-    for (int i = 0; i < BOARD_SIZE; ++i) {
-        for (int j = 0; j < BOARD_SIZE; ++j) {
-            if (board[i][j] == 0) {
-                emptyCells.push_back({i, j});
-            }
-        }
-    }
-
-    if (emptyCells.empty()) return;
-
-    int randIndex = rand() % emptyCells.size();
-    int value = (rand() % 10 == 0) ? 4 : 2; // 10% chance for a 4
-
-    board[emptyCells[randIndex].first][emptyCells[randIndex].second] = value;
+// Dummy function for leaderboard to allow compilation
+void leaderboard() {
+    clearScreen();
+    cout << YELLOW << "Leaderboard is not yet implemented.\n" << RESET;
 }
 
 bool checkWin(const int board[BOARD_SIZE][BOARD_SIZE]) {
@@ -309,6 +291,108 @@ bool checkGameOver(const int board[BOARD_SIZE][BOARD_SIZE]) {
     }
 
     return true;
+}
+
+
+void addRandomTile(int board[BOARD_SIZE][BOARD_SIZE]) {
+    int emptyCount = 0;
+    for (int i = 0; i < BOARD_SIZE; ++i) {
+        for (int j = 0; j < BOARD_SIZE; ++j) {
+            if (board[i][j] == 0) {
+                emptyCount++;
+            }
+        }
+    }
+
+    if (emptyCount == 0) return;
+    int targetIndex = rand() % emptyCount;
+    int value = (rand() % 10 == 0) ? 4 : 2;
+
+    int currentIndex = 0;
+    for (int i = 0; i < BOARD_SIZE; ++i) {
+        for (int j = 0; j < BOARD_SIZE; ++j) {
+            if (board[i][j] == 0) {
+                if (currentIndex == targetIndex) {
+                    board[i][j] = value;
+                    return;
+                }
+                currentIndex++;
+            }
+        }
+    }
+}
+
+
+void printBoard(const int board[BOARD_SIZE][BOARD_SIZE]) {
+    int score = 0;
+    for (int i = 0; i < BOARD_SIZE; ++i) {
+        for (int j = 0; j < BOARD_SIZE; ++j) {
+            score += board[i][j];
+        }
+    }
+
+    clearScreen(); 
+
+    cout << TURQUOISE << "┌───────────────────────────────┐\n"                                                         << RESET;
+    cout << TURQUOISE << "│" << RESET << YELLOW << " ___     ___    _  _      ___  "    << RESET << TURQUOISE << "│\n" << RESET;
+    cout << TURQUOISE << "│" << RESET << YELLOW << "|__ \\   / _ \\  | || |    / _ \\ " << RESET << TURQUOISE << "│\n" << RESET;
+    cout << TURQUOISE << "│" << RESET << YELLOW << "   ) | | | | | | || |_  | (_) |"    << RESET << TURQUOISE << "│\n" << RESET;
+    cout << TURQUOISE << "│" << RESET << YELLOW << "  / /  | | | | |__   _|  > _ < "    << RESET << TURQUOISE << "│\n" << RESET;
+    cout << TURQUOISE << "│" << RESET << YELLOW << " / /_  | |_| |    | |   | (_) |"    << RESET << TURQUOISE << "│\n" << RESET;
+    cout << TURQUOISE << "│" << RESET << YELLOW << "|____|  \\___/     |_|    \\___/ "  << RESET << TURQUOISE << "│\n" << RESET;
+    cout << TURQUOISE << "├───────────────────────────────┤\n"                                                         << RESET;
+    cout << TURQUOISE << "│" << RESET << "Your Score: " << GREEN << setw(19) << score   << RESET << TURQUOISE << "│\n" << RESET;
+    cout << TURQUOISE << "├───────┰───────┰───────┰───────┤\n"                                                         << RESET;
+
+    for (int i = 0; i < BOARD_SIZE; ++i) {
+        cout << TURQUOISE << "│" << RESET;
+        for (int j = 0; j < BOARD_SIZE; ++j) {
+            switch (board[i][j])
+            {
+            case 0:
+                cout               << setw(7) << " "         << TURQUOISE << "│" << RESET;
+                break;
+            case 2:
+                cout << COLOR_2    << setw(7) << board[i][j] << TURQUOISE << "│" << RESET;
+                break;
+            case 4:
+                cout << COLOR_4    << setw(7) << board[i][j] << TURQUOISE << "│" << RESET;
+                break;
+            case 8:
+                cout << COLOR_8    << setw(7) << board[i][j] << TURQUOISE << "│" << RESET;
+                break;
+            case 16:
+                cout << COLOR_16   << setw(7) << board[i][j] << TURQUOISE << "│" << RESET;
+                break;
+            case 32:
+                cout << COLOR_32   << setw(7) << board[i][j] << TURQUOISE << "│" << RESET;
+                break;
+            case 64:
+                cout << COLOR_64   << setw(7) << board[i][j] << TURQUOISE << "│" << RESET;
+                break;
+            case 128:
+                cout << COLOR_128  << setw(7) << board[i][j] << TURQUOISE << "│" << RESET;
+                break;
+            case 256:
+                cout << COLOR_256  << setw(7) << board[i][j] << TURQUOISE << "│" << RESET;
+                break;
+            case 512:
+                cout << COLOR_512  << setw(7) << board[i][j] << TURQUOISE << "│" << RESET;
+                break;
+            case 1024:
+                cout << COLOR_1024 << setw(7) << board[i][j] << TURQUOISE << "│" << RESET;
+                break;
+            case 2048:
+                cout << COLOR_2048 << setw(7) << board[i][j] << TURQUOISE << "│" << RESET;
+                break;
+            
+            default:
+                break;
+            }
+        }
+        cout << "\n";
+    }
+    cout << TURQUOISE << "└───────┸───────┸───────┸───────┘\n" << RESET;
 }
 
 bool moveLeft(int board[BOARD_SIZE][BOARD_SIZE]) {
