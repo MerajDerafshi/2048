@@ -156,17 +156,17 @@ int showMenu() {
     showConsoleCursor(false);
     clearScreen();
     // Print animated title
-    cout << string(17, ' ') << RED << " ___     ___   "   << RESET << COBALTBLUE << " _  _      ___  \n"  << RESET;
+    cout << string(17, ' ') << PURPLE << " ___   "  << RESET << YELLOW << "  ___   "  << RESET << PURPLE << " _  _   "  << RESET << YELLOW << "   ___  \n"  << RESET;
     pauseForMilliseconds(250);
-    cout << string(17, ' ') << RED << "|__ \\   / _ \\  " << RESET << COBALTBLUE << "| || |    / _ \\ \n" << RESET;
+    cout << string(17, ' ') << PURPLE << "|__ \\  " << RESET << YELLOW << " / _ \\  " << RESET << PURPLE << "| || |  "  << RESET << YELLOW << "  / _ \\ \n" << RESET;
     pauseForMilliseconds(250);
-    cout << string(17, ' ') << RED << "   ) | | | | | "   << RESET << COBALTBLUE << "| || |_  | (_) |\n"  << RESET;
+    cout << string(17, ' ') << PURPLE << "   ) | "  << RESET << YELLOW << "| | | | "  << RESET << PURPLE << "| || |_ "  << RESET << YELLOW << " | (_) |\n"  << RESET;
     pauseForMilliseconds(250);
-    cout << string(17, ' ') << RED << "  / /  | | | | "   << RESET << COBALTBLUE << "|__   _|  > _ < \n"  << RESET;
+    cout << string(17, ' ') << PURPLE << "  / /  "  << RESET << YELLOW << "| | | | "  << RESET << PURPLE << "|__   _| " << RESET << YELLOW << " > _ < \n"   << RESET;
     pauseForMilliseconds(250);
-    cout << string(17, ' ') << RED << " / /_  | |_| | "   << RESET << COBALTBLUE << "   | |   | (_) |\n"  << RESET;
+    cout << string(17, ' ') << PURPLE << " / /_  "  << RESET << YELLOW << "| |_| | "  << RESET << PURPLE << "   | |  "  << RESET << YELLOW << " | (_) |\n"  << RESET;
     pauseForMilliseconds(250);
-    cout << string(17, ' ') << RED << "|____|  \\___/  "  << RESET << COBALTBLUE << "   |_|    \\___/ \n" << RESET;
+    cout << string(17, ' ') << PURPLE << "|____| "  << RESET << YELLOW << " \\___/  " << RESET << PURPLE << "   |_|  "  << RESET << YELLOW << "  \\___/ \n" << RESET;
     pauseForMilliseconds(1000);
 
     string menuItems[] = { "        New Game        ", "       Leaderboard      ", "          Exit          " };
@@ -176,14 +176,14 @@ int showMenu() {
     while (true) {
         for (int i = 0; i < 3; i++) {
             int y_pos = 7 + i * 3;
-            string textColor = (i == selectedOption) ? RED : TURQUOISE;
+            string textColor = (i == selectedOption) ? TURQUOISE : YELLOW;
 
             gotoxy(20, y_pos);
-            cout << COBALTBLUE << "┌────────────────────────┐";
+            cout << PURPLE << "┌────────────────────────┐";
             gotoxy(20, y_pos + 1);
-            cout << COBALTBLUE << "│" << textColor << menuItems[i] << RESET << COBALTBLUE << "│";
+            cout << PURPLE << "│" << RESET << textColor << menuItems[i] << RESET << PURPLE << "│";
             gotoxy(20, y_pos + 2);
-            cout << COBALTBLUE << "└────────────────────────┘" << RESET;
+            cout << PURPLE << "└────────────────────────┘" << RESET;
         }
         
         key = getch();
