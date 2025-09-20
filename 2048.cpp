@@ -120,6 +120,153 @@ void getPlayerName() {
     cin >> playerName;
 }
 
+
+// --- Utility and Core Functions ---
+
+void clearScreen() {
+    #ifdef _WIN32
+        system("cls");
+    #else
+        system("clear");
+    #endif
+}
+
+void pauseForMilliseconds(int milliseconds) {
+    this_thread::sleep_for(chrono::milliseconds(milliseconds));
+}
+
+void gotoxy(int x, int y) {
+    #ifdef _WIN32
+    COORD coord = { (SHORT)x, (SHORT)y };
+    SetConsoleCursorPosition(GetStdHandle(STD_OUTPUT_HANDLE), coord);
+    #endif
+}
+
+void showConsoleCursor(bool showFlag) {
+    #ifdef _WIN32
+    HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+    CONSOLE_CURSOR_INFO cursorInfo;
+    GetConsoleCursorInfo(out, &cursorInfo);
+    cursorInfo.bVisible = showFlag;
+    SetConsoleCursorInfo(out, &cursorInfo);
+    #endif
+}
+
+int showMenu() {
+    showConsoleCursor(false);
+    clearScreen();
+    // Print animated title
+    cout << string(17, ' ') << RED << " ___     ___   "   << RESET << COBALTBLUE << " _  _      ___  \n"  << RESET;
+    pauseForMilliseconds(250);
+    cout << string(17, ' ') << RED << "|__ \\   / _ \\  " << RESET << COBALTBLUE << "| || |    / _ \\ \n" << RESET;
+    pauseForMilliseconds(250);
+    cout << string(17, ' ') << RED << "   ) | | | | | "   << RESET << COBALTBLUE << "| || |_  | (_) |\n"  << RESET;
+    pauseForMilliseconds(250);
+    cout << string(17, ' ') << RED << "  / /  | | | | "   << RESET << COBALTBLUE << "|__   _|  > _ < \n"  << RESET;
+    pauseForMilliseconds(250);
+    cout << string(17, ' ') << RED << " / /_  | |_| | "   << RESET << COBALTBLUE << "   | |   | (_) |\n"  << RESET;
+    pauseForMilliseconds(250);
+    cout << string(17, ' ') << RED << "|____|  \\___/  "  << RESET << COBALTBLUE << "   |_|    \\___/ \n" << RESET;
+    pauseForMilliseconds(1000);
+
+    string menuItems[] = { "        New Game        ", "       Leaderboard      ", "          Exit          " };
+    int selectedOption = 0;
+    char key;
+
+    while (true) {
+        for (int i = 0; i < 3; i++) {
+            int y_pos = 7 + i * 3;
+            string textColor = (i == selectedOption) ? RED : TURQUOISE;
+
+            gotoxy(20, y_pos);
+            cout << COBALTBLUE << "┌────────────────────────┐";
+            gotoxy(20, y_pos + 1);
+            cout << COBALTBLUE << "│" << textColor << menuItems[i] << RESET << COBALTBLUE << "│";
+            gotoxy(20, y_pos + 2);
+            cout << COBALTBLUE << "└────────────────────────┘" << RESET;
+        }
+        
+        key = getch();
+        switch (toupper(key)) {
+            case 'W':
+            case 72: // Up arrow
+                selectedOption = (selectedOption > 0) ? selectedOption - 1 : 2;
+                break;
+            case 'S':
+            case 80: // Down arrow
+                selectedOption = (selectedOption < 2) ? selectedOption + 1 : 0;
+                break;
+            case 13: // Enter
+                showConsoleCursor(true);
+                return selectedOption;
+        }
+    }
+}
+
+void mainGame() {
+    getPlayerName();
+    int board[BOARD_SIZE][BOARD_SIZE] = {{0}};
+    int score = 0;
+
+    srand(time(0));
+    addRandomTile(board);
+    addRandomTile(board);
+
+    while (true) {
+        printBoard(board, score);
+
+        if (checkWin(board)) {
+            cout << GREEN << "Congratulations, you win! You reached 2048!\n" << RESET;
+            saveData(playerName, score, "Won");
+            break;
+        }
+        if (checkGameOver(board)) {
+            cout << RED << "GAME OVER! No more possible moves.\n" << RESET;
+            saveData(playerName, score, "Lost");
+            break;
+        }
+        
+        cout << "Move (W/A/S/D) or arrow keys\n";
+        cout << "ESC -> Quit\n";
+
+        char userInput = getch();
+        bool boardChanged = false;
+
+        switch (toupper(userInput)) {
+            case 'W': 
+            case 72:
+                boardChanged = moveUp(board, score);
+                break;
+            case 'S': 
+            case 80:
+                boardChanged = moveDown(board, score);
+                break;
+            case 'A': 
+            case 75:
+                boardChanged = moveLeft(board, score);
+                break;
+            case 'D': 
+            case 77:
+                boardChanged = moveRight(board, score);
+                break;
+            case 27: // ESC
+                cout << BRONZE << "Quitting the game. Thanks for playing!\n" << RESET;
+                saveData(playerName, score, "Quit");
+                pauseForMilliseconds(2000);
+                return;
+            default:
+                break;
+        }
+
+        if (boardChanged) {
+            addRandomTile(board);
+        }
+    } 
+    cout << "\nPress Enter to return to the menu..." << RESET;
+    getch();
+}
+
+
 // --- Leaderboard Functions ---
 
 void saveData(string name, int score, string result) {
@@ -162,10 +309,25 @@ void loadData() {
 }
 
 void sortLeaderboard() {
-    // Simple bubble sort to rank players by score in descending order
+    // Sorts players with a two-tiered priority: Game Result, then Score.
     for (int i = 0; i < NumOfPlayers - 1; i++) {
         for (int j = i + 1; j < NumOfPlayers; j++) {
-            if (players[i].score < players[j].score) {
+            bool shouldSwap = false;
+
+            // Priority 1: Game Result (Winners come first)
+            // If player j won and player i did not, player j is "greater" and should come first.
+            if (players[j].gameResult == "Won" && players[i].gameResult != "Won") {
+                shouldSwap = true;
+            } 
+            // Priority 2: Score (within the same result tier)
+            // This checks if both players are winners OR both are non-winners.
+            else if ((players[j].gameResult == "Won") == (players[i].gameResult == "Won")) {
+                if (players[j].score > players[i].score) {
+                    shouldSwap = true;
+                }
+            }
+
+            if (shouldSwap) {
                 Player temp = players[i];
                 players[i] = players[j];
                 players[j] = temp;
@@ -178,7 +340,7 @@ void saveInfo() {
     ofstream file("2048_leaderboard.txt", ios::trunc);
     if (file.is_open()) {
         for (int i = 0; i < NumOfPlayers; i++) {
-            file << players[i].name << " " << players[i].score << " " << players[i].gameResult << endl;
+            file << players[i].name << " " << players[i].score << " " << players[i].gameResult << "\n";
         }
     }
     file.close();
@@ -190,11 +352,11 @@ void leaderboard() {
     loadData();
     sortLeaderboard();
     
-    cout << TURQUOISE << " _                _           _                         _ \n";
-    cout << "| | ___  __ _  __| | ___ _ __| |__   ___   __ _ _ __ __| |\n";
-    cout << "| |/ _ \\/ _` |/ _` |/ _ \\ '__| '_ \\ / _ \\ / _` | '__/ _` |\n" << RESET;
+    cout << TURQUOISE   << " _                _           _                         _ \n";
+    cout <<                "| | ___  __ _  __| | ___ _ __| |__   ___   __ _ _ __ __| |\n";
+    cout <<                "| |/ _ \\/ _` |/ _` |/ _ \\ '__| '_ \\ / _ \\ / _` | '__/ _` |\n" << RESET;
     cout << AMETHYSTINE << "| |  __/ (_| | (_| |  __/ |  | |_) | (_) | (_| | | | (_| |\n";
-    cout << "|_|\\___|\\__,_|\\__,_|\\___|_|  |_.__/ \\___/ \\__,_|_|  \\__,_|\n" << "\n" << RESET;
+    cout <<                "|_|\\___|\\__,_|\\__,_|\\___|_|  |_.__/ \\___/ \\__,_|_|  \\__,_|\n" << "\n" << RESET;
     pauseForMilliseconds(1000);
     
     cout << SILVER << setw(20) << left << "Name"
@@ -214,150 +376,6 @@ void leaderboard() {
              << setw(15) << players[i].gameResult
              << setw(10) << players[i].score << RESET << "\n";
     }
-}
-
-
-// --- Utility and Core Functions ---
-
-void clearScreen() {
-    #ifdef _WIN32
-        system("cls");
-    #else
-        system("clear");
-    #endif
-}
-
-void pauseForMilliseconds(int milliseconds) {
-    this_thread::sleep_for(chrono::milliseconds(milliseconds));
-}
-
-void gotoxy(int x, int y) {
-    #ifdef _WIN32
-    COORD coord = { (SHORT)x, (SHORT)y };
-    SetConsoleCursorPosition(GetStdHandle(STD_OUTPUT_HANDLE), coord);
-    #endif
-}
-
-void showConsoleCursor(bool showFlag) {
-    #ifdef _WIN32
-    HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
-    CONSOLE_CURSOR_INFO cursorInfo;
-    GetConsoleCursorInfo(out, &cursorInfo);
-    cursorInfo.bVisible = showFlag;
-    SetConsoleCursorInfo(out, &cursorInfo);
-    #endif
-}
-
-int showMenu() {
-    showConsoleCursor(false);
-    clearScreen();
-    // Print animated title
-    cout << string(17, ' ') << RED << " ___     ___   " << RESET << COBALTBLUE << " _  _      ___  \n" << RESET;
-    pauseForMilliseconds(250);
-    cout << string(17, ' ') << RED << "|__ \\   / _ \\  " << RESET << COBALTBLUE << "| || |    / _ \\ \n" << RESET;
-    pauseForMilliseconds(250);
-    cout << string(17, ' ') << RED << "   ) | | | | | " << RESET << COBALTBLUE << "| || |_  | (_) |\n" << RESET;
-    pauseForMilliseconds(250);
-    cout << string(17, ' ') << RED << "  / /  | | | | " << RESET << COBALTBLUE << "|__   _|  > _ < \n" << RESET;
-    pauseForMilliseconds(250);
-    cout << string(17, ' ') << RED << " / /_  | |_| | " << RESET << COBALTBLUE << "   | |   | (_) |\n" << RESET;
-    pauseForMilliseconds(250);
-    cout << string(17, ' ') << RED << "|____|  \\___/  " << RESET << COBALTBLUE << "   |_|    \\___/ \n" << RESET;
-    pauseForMilliseconds(1000);
-
-    string menuItems[] = { "        New Game        ", "       Leaderboard      ", "          Exit          " };
-    int selectedOption = 0;
-    char key;
-
-    while (true) {
-        for (int i = 0; i < 3; i++) {
-            int y_pos = 7 + i * 3;
-            string textColor = (i == selectedOption) ? RED : TURQUOISE;
-
-            gotoxy(20, y_pos);
-            cout << COBALTBLUE << "┌────────────────────────┐";
-            gotoxy(20, y_pos + 1);
-            cout << COBALTBLUE << "│" << textColor << menuItems[i] << RESET << COBALTBLUE << "│";
-            gotoxy(20, y_pos + 2);
-            cout << COBALTBLUE << "└────────────────────────┘" << RESET;
-        }
-        
-        key = getch();
-        switch (key) {
-            case 'w':
-            case 'W':
-            case 72: // Up arrow
-                selectedOption = (selectedOption > 0) ? selectedOption - 1 : 2;
-                break;
-            case 's':
-            case 'S':
-            case 80: // Down arrow
-                selectedOption = (selectedOption < 2) ? selectedOption + 1 : 0;
-                break;
-            case 13: // Enter
-                showConsoleCursor(true);
-                return selectedOption;
-        }
-    }
-}
-
-void mainGame() {
-    getPlayerName();
-    int board[BOARD_SIZE][BOARD_SIZE] = {{0}};
-    int score = 0;
-
-    srand(time(0));
-    addRandomTile(board);
-    addRandomTile(board);
-
-    while (true) {
-        printBoard(board, score);
-
-        if (checkWin(board)) {
-            cout << "YOU WIN! You reached 2048!" << "\n";
-            saveData(playerName, score, "Won");
-            break;
-        }
-        if (checkGameOver(board)) {
-            cout << "GAME OVER! No more possible moves." << "\n";
-            saveData(playerName, score, "Lost");
-            break;
-        }
-        
-        cout << "Move (W/A/S/D) or arrow keys\n";
-        cout << "ESC -> Quit\n";
-
-        char userInput = getch();
-        bool boardChanged = false;
-
-        switch (toupper(userInput)) {
-            case 'W': case 72:
-                boardChanged = moveUp(board, score);
-                break;
-            case 'S': case 80:
-                boardChanged = moveDown(board, score);
-                break;
-            case 'A': case 75:
-                boardChanged = moveLeft(board, score);
-                break;
-            case 'D': case 77:
-                boardChanged = moveRight(board, score);
-                break;
-            case 27: // ESC
-                cout << BRONZE << "Quitting the game. Thanks for playing!\n" << RESET;
-                saveData(playerName, score, "Quit");
-                pauseForMilliseconds(2000);
-                return;
-            default:
-                break;
-        }
-
-        if (boardChanged) {
-            addRandomTile(board);
-        }
-    } 
-    cout << "\nPress Enter to return to the menu..." << RESET;
-    getch();
 }
 
 bool checkWin(const int board[BOARD_SIZE][BOARD_SIZE]) {
